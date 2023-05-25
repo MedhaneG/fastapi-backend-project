@@ -1,0 +1,29 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    needs: []
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Build Docker image
+        run: docker build -t fastapi-backend:${{ github.sha }} .
+
+      - name: Run smoke tests
+        run: |
+          docker run -d --name test-app -p 8000:8000 fastapi-backend:${{ github.sha }}
+          sleep 5
+          curl -f http://localhost:8000/health || exit 1
+          docker stop test-app
+
+      - name: Push to registry
+        run: echo "Push to container registry (placeholder)"
